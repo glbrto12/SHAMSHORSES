@@ -1,0 +1,20 @@
+# Customer data, sessions, private booking info and uploads must NEVER go to GitHub
+/data/*.sqlite
+/data/*.sqlite-*
+/uploads/*
+!/uploads/.gitkeep
+*.db
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+*.log

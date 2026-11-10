@@ -1,0 +1,24 @@
+# PRODUCTION: this Blueprint creates a PAID Render Starter service + persistent disk.
+# The disk stores your SQLite bookings and all photos/videos uploaded through admin.
+# DO NOT use the free web tier for a content management site with local uploads.
+services:
+  - type: web
+    name: shams-horses
+    runtime: python
+    plan: starter
+    buildCommand: python -m compileall -q server.py site_render.py
+    startCommand: python server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: SHAMS_HOST
+        value: 0.0.0.0
+      - key: SHAMS_STORAGE_DIR
+        value: /var/data
+      - key: SHAMS_SECURE_COOKIES
+        value: "1"
+      - key: SHAMS_SETUP_TOKEN
+        sync: false  # Enter a secret 16+ chars in the Render dashboard; never commit it.
+    disk:
+      name: shams-storage
+      mountPath: /var/data
+      sizeGB: 2
