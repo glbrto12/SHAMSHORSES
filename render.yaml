@@ -1,12 +1,10 @@
-# SHAMS HORSES - Free Render testing only.
-# WARNING: SQLite data and uploaded media are temporary on Free.
-# Do not accept real customer bookings until persistent external storage is configured.
+# Shams Horses v6 - free Render + Supabase persistent data/media
 services:
   - type: web
     name: shams-horses
     runtime: python
     plan: free
-    buildCommand: python -m compileall -q server.py site_render.py
+    buildCommand: pip install -r requirements.txt && python -m compileall -q server.py site_render.py
     startCommand: python server.py
     healthCheckPath: /healthz
     envVars:
@@ -14,5 +12,15 @@ services:
         value: 0.0.0.0
       - key: SHAMS_SECURE_COOKIES
         value: "1"
+      - key: SHAMS_REQUIRE_POSTGRES
+        value: "1"
+      - key: SHAMS_REQUIRE_STORAGE
+        value: "1"
       - key: SHAMS_SETUP_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
         sync: false
