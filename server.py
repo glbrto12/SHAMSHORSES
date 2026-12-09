@@ -765,11 +765,30 @@ class App(BaseHTTPRequestHandler):
         parsed=urlparse(self.path); path=parsed.path; q={k:v[-1] for k,v in parse_qs(parsed.query).items()}
         if path.startswith('/assets/') or path.startswith('/uploads/'): return self.static()
         if path=='/healthz': return self.send_body('ok',200,'text/plain; charset=utf-8')
+        # SEO: only real, public, canonical pages are included in the sitemap.
+        if path=='/sitemap.xml':
+            return self.send_body('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                '  <url><loc>https://shamshorses.com/</loc></url>\n'
+                '</urlset>\n',200,'application/xml; charset=utf-8')
+        if path=='/robots.txt':
+            return self.send_body('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /setup\nDisallow: /booking/success\nSitemap: https://shamshorses.com/sitemap.xml\n',200,'text/plain; charset=utf-8')
         with connect() as db:
             if path=='/':
                 from site_render import make_site
-                return self.send_body(make_site(db,settings(db),texts(db)))
-            if path=='/robots.txt': return self.send_body('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /setup\n',200,'text/plain; charset=utf-8')
+                s=settings(db)
+                page=make_site(db,s,texts(db))
+                # Keep the CMS editable and expose the preferred public URL to crawlers.
+                business_name=s.get('company_name') or 'Shams Horses'
+                structured={'@context':'https://schema.org','@graph':[
+                    {'@type':'WebSite','@id':'https://shamshorses.com/#website',
+                     'url':'https://shamshorses.com/','name':business_name,
+                     'publisher':{'@id':'https://shamshorses.com/#organization'}},
+                    {'@type':'Organization','@id':'https://shamshorses.com/#organization',
+                     'name':business_name,'url':'https://shamshorses.com/'}]}
+                schema=json.dumps(structured,ensure_ascii=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
+                seo='<link rel="canonical" href="https://shamshorses.com/"><meta property="og:url" content="https://shamshorses.com/">'+ '<script type="application/ld+json">'+schema+'</script>'
+                return self.send_body(page.replace('</head>',seo+'</head>',1))
             if path=='/admin/login' or path=='/admin' and not self.user(db)[0] or path=='/setup':
                 if not one(db,'SELECT id FROM users LIMIT 1'):
                     if path=='/admin/login': return self.redirect('/setup')
